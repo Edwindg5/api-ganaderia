@@ -1,0 +1,354 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║          GUÍA RÁPIDA DE PRUEBA - 5 MINUTOS PARA EMPEZAR                   ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+📋 REQUISITOS PREVIOS
+═══════════════════════════════════════════════════════════════════════════
+
+  ✓ Node.js v24+ instalado
+  ✓ MySQL corriendo (servidor local)
+  ✓ Postman instalado (o curl)
+  ✓ Terminal/CMD abierta en la carpeta del proyecto
+
+
+⚡ PASOS (5 MINUTOS)
+═══════════════════════════════════════════════════════════════════════════
+
+PASO 1: INSTALAR DEPENDENCIAS (1 minuto)
+─────────────────────────────────────────
+
+Ejecuta en terminal:
+  npm install
+
+Espera a que termine...
+
+
+PASO 2: CREAR BASE DE DATOS (1 minuto)
+────────────────────────────────────────
+
+Abre MySQL Workbench o phpMyAdmin y ejecuta:
+  CREATE DATABASE IF NOT EXISTS ganaderia_db;
+
+Listo. Las tablas se crean automáticamente.
+
+
+PASO 3: INICIAR SERVIDOR (1 minuto)
+──────────────────────────────────────
+
+En la terminal ejecuta:
+  npm start
+
+Deberías ver:
+  ✓ Tabla usuarios verificada/creada
+  ✓ Tabla animales verificada/creada
+  ✓ Servidor corriendo en http://localhost:3000
+  ✓ Puerto: 3000
+  ✓ Base de datos: ganaderia_db
+
+¡El servidor está ACTIVO!
+
+
+PASO 4: PRUEBAS EN POSTMAN (2 minutos)
+───────────────────────────────────────
+
+Abre Postman y copia estas pruebas:
+
+
+TEST 1: Registrar usuario
+──────────────────────────
+POST http://localhost:3000/api/auth/register
+
+Headers:
+  Content-Type: application/json
+
+Body:
+{
+  "nombre": "Juan Ganadero",
+  "email": "juan@ejemplo.com",
+  "password": "password123"
+}
+
+Deberías recibir:
+{
+  "success": true,
+  "message": "Usuario registrado correctamente",
+  "data": {
+    "id": 1,
+    "nombre": "Juan Ganadero",
+    "email": "juan@ejemplo.com"
+  }
+}
+
+✅ Si lo recibiste, continúa...
+
+
+TEST 2: Hacer login
+─────────────────────
+POST http://localhost:3000/api/auth/login
+
+Headers:
+  Content-Type: application/json
+
+Body:
+{
+  "email": "juan@ejemplo.com",
+  "password": "password123"
+}
+
+Deberías recibir:
+{
+  "success": true,
+  "message": "Login exitoso",
+  "data": {
+    "id": 1,
+    "nombre": "Juan Ganadero",
+    "email": "juan@ejemplo.com",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+}
+
+⚠️ COPIA EL TOKEN COMPLETO, LO NECESITARÁS PARA LOS SIGUIENTES TESTS
+
+
+TEST 3: Crear un animal
+─────────────────────────
+POST http://localhost:3000/api/animales
+
+Headers:
+  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+  Content-Type: application/json
+
+Reemplaza el token que copiaste arriba ☝️
+
+Body:
+{
+  "nombre": "Manchas",
+  "especie": "bovino",
+  "peso": 350.50,
+  "fecha_nacimiento": "2022-03-15",
+  "vacunas": ["fiebre aftosa", "brucelosis"]
+}
+
+Deberías recibir:
+{
+  "success": true,
+  "message": "Animal creado correctamente",
+  "data": {
+    "id": 1,
+    "nombre": "Manchas",
+    "especie": "bovino",
+    "peso": 350.50,
+    "fecha_nacimiento": "2022-03-15",
+    "vacunas": ["fiebre aftosa", "brucelosis"]
+  }
+}
+
+✅ ¡Animal creado!
+
+
+TEST 4: Listar animales
+─────────────────────────
+GET http://localhost:3000/api/animales
+
+Headers:
+  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+Deberías recibir:
+{
+  "success": true,
+  "message": "Animales obtenidos correctamente",
+  "data": [
+    {
+      "id": 1,
+      "nombre": "Manchas",
+      "especie": "bovino",
+      "peso": 350.50,
+      "fecha_nacimiento": "2022-03-15",
+      "vacunas": ["fiebre aftosa", "brucelosis"]
+    }
+  ]
+}
+
+✅ ¡Funciona!
+
+
+TEST 5: Actualizar animal
+───────────────────────────
+PUT http://localhost:3000/api/animales/1
+
+Headers:
+  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+  Content-Type: application/json
+
+Body:
+{
+  "nombre": "Manchas Negra",
+  "especie": "bovino",
+  "peso": 365.00,
+  "fecha_nacimiento": "2022-03-15",
+  "vacunas": ["fiebre aftosa", "brucelosis", "tuberculosis"]
+}
+
+Deberías recibir:
+{
+  "success": true,
+  "message": "Animal actualizado correctamente",
+  "data": {...}
+}
+
+✅ ¡Actualizado!
+
+
+TEST 6: Obtener un animal por ID
+──────────────────────────────────
+GET http://localhost:3000/api/animales/1
+
+Headers:
+  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+Deberías recibir los datos del animal con ID 1
+
+✅ ¡Funciona!
+
+
+TEST 7: Eliminar animal
+─────────────────────────
+DELETE http://localhost:3000/api/animales/1
+
+Headers:
+  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+Deberías recibir:
+{
+  "success": true,
+  "message": "Animal eliminado correctamente"
+}
+
+✅ ¡Eliminado!
+
+
+🎉 ¿TODOS LOS TESTS PASARON?
+═══════════════════════════════════════════════════════════════════════════
+
+Si llegaste aquí, ¡tu API está funcionando perfectamente! 🚀
+
+
+❌ PROBLEMAS COMUNES Y SOLUCIONES
+═══════════════════════════════════════════════════════════════════════════
+
+PROBLEMA: "Cannot find module 'express'"
+SOLUCIÓN: Ejecuta: npm install
+
+PROBLEMA: "connect ECONNREFUSED 127.0.0.1:3306"
+SOLUCIÓN: Inicia el servidor MySQL
+
+PROBLEMA: "ER_BAD_DB_ERROR: Unknown database 'ganaderia_db'"
+SOLUCIÓN: Ejecuta en MySQL: CREATE DATABASE ganaderia_db;
+
+PROBLEMA: "401 Token inválido o expirado"
+SOLUCIÓN: Verifica que copiaste el token correctamente y usa este formato:
+         Authorization: Bearer TOKEN
+
+PROBLEMA: "404 Animal no encontrado"
+SOLUCIÓN: El animal no existe. Primero crea uno con el test 3.
+
+PROBLEMA: "CORS error" (desde Flutter)
+SOLUCIÓN: El servidor ya tiene CORS habilitado. Usa http://localhost:3000
+
+PROBLEMA: "Cannot GET /api/animales"
+SOLUCIÓN: Falta el header Authorization. El endpoint require token.
+
+
+📱 CON CURL (alternativa a Postman)
+═══════════════════════════════════════════════════════════════════════════
+
+Si no tienes Postman instalado, puedes usar curl:
+
+# Registrar
+curl -X POST http://localhost:3000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d "{\"nombre\":\"Juan\",\"email\":\"juan@ejemplo.com\",\"password\":\"123456\"}"
+
+# Login
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"juan@ejemplo.com\",\"password\":\"123456\"}"
+
+# Listar animales (reemplaza TOKEN con el token del login)
+curl -X GET http://localhost:3000/api/animales \
+  -H "Authorization: Bearer TOKEN"
+
+
+🔄 CICLO DE DESARROLLO
+═══════════════════════════════════════════════════════════════════════════
+
+1. Haz cambios en el código
+2. Si usas "npm run dev", el servidor se reinicia automáticamente
+3. Si usas "npm start", reinicia manualmente Ctrl+C y npm start
+4. Prueba en Postman
+
+
+🗂️ ESTRUCTURA FINAL DEL PROYECTO
+═══════════════════════════════════════════════════════════════════════════
+
+ganaderia-api/
+├── src/
+│   ├── database/
+│   │   └── db.js
+│   ├── auth/
+│   │   ├── auth.routes.js
+│   │   ├── auth.controller.js
+│   │   └── auth.model.js
+│   ├── animales/
+│   │   ├── animales.routes.js
+│   │   ├── animales.controller.js
+│   │   └── animales.model.js
+│   └── middlewares/
+│       └── auth.middleware.js
+├── .env
+├── server.js
+├── package.json
+├── README.md
+├── INSTALACION.txt
+├── ARQUITECTURA.txt
+├── database.sql
+├── postman_collection.json
+└── RESUMEN.txt
+
+
+✨ PRÓXIMOS PASOS
+═══════════════════════════════════════════════════════════════════════════
+
+1. ✅ API completamente funcional
+2. 📱 Integra con tu app Flutter
+3. 📊 Agrega más features según lo necesites
+4. 🚀 Despliega en un servidor (Heroku, AWS, DigitalOcean, etc.)
+
+
+📚 RECURSOS
+═══════════════════════════════════════════════════════════════════════════
+
+Documentación oficial:
+  • Node.js: https://nodejs.org/docs/
+  • Express: https://expressjs.com/
+  • JWT: https://jwt.io/
+  • MySQL: https://dev.mysql.com/doc/
+
+Libros y tutoriales:
+  • "You Don't Know JS" - Kyle Simpson
+  • "Clean Code" - Robert Martin
+  • Curso Express en: https://expressjs.com/en/starter/basic-routing.html
+
+
+¿TIENES DUDAS?
+═══════════════════════════════════════════════════════════════════════════
+
+Revisa estos archivos:
+  1. README.md - Documentación completa
+  2. ARQUITECTURA.txt - Cómo funciona internamente
+  3. Los comentarios en el código (TODO está en español)
+
+
+¡AHORA ESTÁS LISTO PARA USAR LA API! 🎉
+
+Cualquier problema, revisa el RESUMEN.txt o ARQUITECTURA.txt

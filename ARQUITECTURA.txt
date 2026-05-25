@@ -1,0 +1,373 @@
+// ============================================================================
+// ARQUITECTURA Y FLUJO DE LA API
+// ============================================================================
+
+/**
+ * ARQUITECTURA: Clean Architecture + Vertical Slicing
+ * 
+ * Cada feature (auth, animales) es independiente con sus propias capas:
+ * 
+ * ┌─────────────────────────────────────────────────────┐
+ * │                    CLIENTE (FLUTTER)                 │
+ * └────────────────────┬──────────────────────────────────┘
+ *                      │ HTTP Request/Response
+ * ┌────────────────────▼──────────────────────────────────┐
+ * │               EXPRESS SERVER (server.js)              │
+ * │  ┌──────────────────────────────────────────────────┐ │
+ * │  │          CORS + JSON MIDDLEWARE                  │ │
+ * │  └──────────────────────────────────────────────────┘ │
+ * └────────────────────┬──────────────────────────────────┘
+ *                      │
+ *         ┌────────────┴────────────┐
+ *         │                         │
+ * ┌───────▼────────────┐   ┌───────▼────────────┐
+ * │   AUTH FEATURE     │   │  ANIMALES FEATURE  │
+ * │   (Sin token)      │   │  (Con token)       │
+ * │ ┌────────────────┐ │   │ ┌────────────────┐ │
+ * │ │ auth.routes.js │ │   │ │animales.routes │ │
+ * │ └───────┬────────┘ │   │ └────────┬───────┘ │
+ * │         │          │   │          │         │
+ * │ ┌───────▼────────────────────────▼─────────┐ │
+ * │ │    Middleware JWT (verificarToken)       │ │
+ * │ └──────────────────────────────────────────┘ │
+ * │                                              │
+ * │ ┌──────────────────┐  ┌──────────────────┐  │
+ * │ │auth.controller.js│  │animales.controller│  │
+ * │ └────────┬─────────┘  └────────┬─────────┘  │
+ * │          │                    │             │
+ * │ ┌────────▼─────────┐  ┌───────▼──────────┐  │
+ * │ │ auth.model.js    │  │animales.model.js │  │
+ * │ │ (BD functions)   │  │ (BD functions)   │  │
+ * │ └────────┬─────────┘  └───────┬──────────┘  │
+ * └─────────┼──────────────────────┼────────────┘
+ *           │                      │
+ *           └──────────────┬───────┘
+ *                          │
+ *            ┌─────────────▼─────────────┐
+ *            │   MySQL Database          │
+ *            │  ┌─────────────────────┐  │
+ *            │  │ tabla: usuarios      │  │
+ *            │  │ tabla: animales      │  │
+ *            │  └─────────────────────┘  │
+ *            └────────────────────────────┘
+ */
+
+// ============================================================================
+// FLUJO DE AUTENTICACIÓN
+// ============================================================================
+
+/**
+ * 1. REGISTRO (POST /api/auth/register)
+ * 
+ *    Cliente                    Servidor                   Base de Datos
+ *    ├─────────────────────────→ POST /register
+ *    │   {nombre, email, pwd}   │
+ *    │                           ├─ Validar campos
+ *    │                           ├─ Verificar email único ────→ SELECT email
+ *    │                           │                       ←───── OK
+ *    │                           ├─ Encriptar password (bcrypt)
+ *    │                           ├─ Guardar usuario ────→ INSERT usuarios
+ *    │                           │                ←───── ID: 1
+ *    │ ←─────────────────────────┤
+ *    │ 201 Created               │
+ *    │ {success, data}           │
+ * 
+ */
+
+/**
+ * 2. LOGIN (POST /api/auth/login)
+ * 
+ *    Cliente                    Servidor                   Base de Datos
+ *    ├─────────────────────────→ POST /login
+ *    │   {email, password}      │
+ *    │                           ├─ Buscar usuario ────→ SELECT * FROM usuarios
+ *    │                           │                ←───── usuario {id, pwd_hash}
+ *    │                           ├─ Comparar pwd (bcrypt.compare)
+ *    │                           ├─ Generar JWT token
+ *    │ ←─────────────────────────┤
+ *    │ 200 OK                    │
+ *    │ {token, id, nombre}       │
+ *    └─── Guarda el token ───────┘
+ * 
+ */
+
+/**
+ * 3. ACCESO A RUTAS PROTEGIDAS (GET /api/animales)
+ * 
+ *    Cliente                           Servidor
+ *    ├─────────────────────────────→ GET /animales
+ *    │ Header: Authorization:         │
+ *    │ Bearer eyJhbGciOiJ...         │
+ *    │                                ├─ Middleware verificarToken()
+ *    │                                ├─ jwt.verify(token, secret)
+ *    │                                ├─ Token válido → req.usuario = {id, email}
+ *    │                                │
+ *    │                                ├─ Controller listarAnimales()
+ *    │                                ├─ Obtener animales del usuario
+ *    │                                │
+ *    │ ←─────────────────────────────┤
+ *    │ 200 OK                         │
+ *    │ {success: true, data: []}      │
+ * 
+ */
+
+// ============================================================================
+// ESTRUCTURA DETALLADA DE CARPETAS
+// ============================================================================
+
+/**
+ * ganaderia-api/
+ * │
+ * ├── src/                              ← Código fuente
+ * │   │
+ * │   ├── database/                     ← Configuración de BD
+ * │   │   └── db.js
+ * │   │       ├─ Crear pool MySQL
+ * │   │       ├─ Crear tablas automáticamente
+ * │   │       └─ Exportar funciones de BD
+ * │   │
+ * │   ├── middlewares/                  ← Middlewares personalizados
+ * │   │   └── auth.middleware.js
+ * │   │       ├─ verificarToken()       ← Valida JWT antes de cada ruta
+ * │   │       └─ Agrega req.usuario
+ * │   │
+ * │   ├── auth/                         ← Feature: Autenticación
+ * │   │   ├── auth.routes.js            ← Definición de rutas
+ * │   │   │   ├─ POST /api/auth/register
+ * │   │   │   └─ POST /api/auth/login
+ * │   │   │
+ * │   │   ├── auth.controller.js        ← Lógica de negocio
+ * │   │   │   ├─ registro()             ← Lógica de registro
+ * │   │   │   └─ login()                ← Lógica de login
+ * │   │   │
+ * │   │   └── auth.model.js             ← Funciones de BD
+ * │   │       ├─ crearUsuario()
+ * │   │       ├─ buscarPorEmail()
+ * │   │       └─ compararPassword()
+ * │   │
+ * │   └── animales/                     ← Feature: Gestión de Animales
+ * │       ├── animales.routes.js        ← Definición de rutas
+ * │       │   ├─ GET /api/animales      ← Listar
+ * │       │   ├─ GET /api/animales/:id  ← Obtener uno
+ * │       │   ├─ POST /api/animales     ← Crear
+ * │       │   ├─ PUT /api/animales/:id  ← Actualizar
+ * │       │   └─ DELETE /api/animales/:id ← Eliminar
+ * │       │
+ * │       ├── animales.controller.js    ← Lógica de negocio
+ * │       │   ├─ listarAnimales()
+ * │       │   ├─ obtenerAnimal()
+ * │       │   ├─ crearNuevoAnimal()
+ * │       │   ├─ actualizarNuevoAnimal()
+ * │       │   └─ eliminarNuevoAnimal()
+ * │       │
+ * │       └── animales.model.js         ← Funciones de BD
+ * │           ├─ obtenerAnimalesUsuario()
+ * │           ├─ obtenerAnimalPorId()
+ * │           ├─ crearAnimal()
+ * │           ├─ actualizarAnimal()
+ * │           └─ eliminarAnimal()
+ * │
+ * ├── server.js                         ← Punto de entrada principal
+ * │   ├─ Crear app Express
+ * │   ├─ Registrar middlewares globales
+ * │   ├─ Inicializar base de datos
+ * │   ├─ Registrar rutas
+ * │   └─ Escuchar en puerto 3000
+ * │
+ * ├── .env                              ← Variables de entorno
+ * ├── package.json                      ← Dependencias npm
+ * ├── .gitignore                        ← Archivos a ignorar en git
+ * ├── README.md                         ← Documentación
+ * ├── INSTALACION.txt                   ← Guía de instalación
+ * ├── database.sql                      ← Script SQL
+ * ├── postman_collection.json           ← Colección Postman
+ * └── ARQUITECTURA.txt                  ← Este archivo
+ */
+
+// ============================================================================
+// PATRONES UTILIZADOS
+// ============================================================================
+
+/**
+ * 1. SEPARACIÓN POR CAPAS
+ * 
+ *    ┌─────────────┐
+ *    │   ROUTES    │  Define los endpoints HTTP
+ *    └──────┬──────┘
+ *           │
+ *    ┌──────▼──────────┐
+ *    │  CONTROLLER     │  Maneja la lógica de negocio
+ *    └──────┬──────────┘
+ *           │
+ *    ┌──────▼──────────┐
+ *    │   MODEL (DAO)   │  Accede a la base de datos
+ *    └──────┬──────────┘
+ *           │
+ *    ┌──────▼──────────┐
+ *    │   DATABASE      │  MySQL
+ *    └─────────────────┘
+ * 
+ * Ventajas:
+ * - Separación de responsabilidades
+ * - Fácil de testear
+ * - Mantenible y escalable
+ */
+
+/**
+ * 2. VERTICAL SLICING (Por Feature)
+ * 
+ *    auth/              ← Feature 1: Autenticación
+ *    ├── routes.js
+ *    ├── controller.js
+ *    └── model.js
+ * 
+ *    animales/          ← Feature 2: Gestión de Animales
+ *    ├── routes.js
+ *    ├── controller.js
+ *    └── model.js
+ * 
+ *    Ventajas:
+ *    - Cada feature es independiente
+ *    - Fácil agregar nuevas features
+ *    - Mejor organización del código
+ */
+
+/**
+ * 3. JWT (JSON Web Tokens) para Autenticación
+ * 
+ *    Token estructura:
+ *    eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9 . eyJpZCI6MSwiZW1haWwiOiJlZHdpbkBnbWFpbC5jb20ifQ . signature
+ *    └─ Header ─────────────────────────────┘ └─ Payload ────────────────────────────────────┘ └─ Signature ─┘
+ * 
+ *    Ventajas:
+ *    - No requiere sesiones en el servidor
+ *    - Escalable para APIs distribuidas
+ *    - Funciona bien con móviles y SPAs
+ */
+
+/**
+ * 4. RESPUESTAS ESTANDARIZADAS
+ * 
+ *    Éxito:
+ *    {
+ *      "success": true,
+ *      "message": "Operación realizada",
+ *      "data": {...}
+ *    }
+ * 
+ *    Error:
+ *    {
+ *      "success": false,
+ *      "message": "Descripción del error"
+ *    }
+ */
+
+// ============================================================================
+// SEGURIDAD IMPLEMENTADA
+// ============================================================================
+
+/**
+ * 1. ENCRIPTACIÓN DE CONTRASEÑAS
+ *    - Se usa bcrypt con 10 rondas de hash
+ *    - Las contraseñas NUNCA se devuelven en respuestas
+ *    - Las contraseñas NUNCA se guardan en texto plano
+ * 
+ * 2. JWT CON SECRETO
+ *    - El token incluye el id y email del usuario
+ *    - Token con expiración de 24 horas
+ *    - Secreto configurado en .env
+ * 
+ * 3. VALIDACIÓN DE PERTENENCIA
+ *    - Cada usuario solo puede ver/editar sus propios animales
+ *    - Se verifica usuario_id en cada operación
+ * 
+ * 4. VALIDACIÓN DE ENTRADA
+ *    - Se validan todos los campos requeridos
+ *    - Se validan tipos de datos
+ *    - Se valida formato de email (básico)
+ * 
+ * 5. MANEJO DE ERRORES
+ *    - Try/catch en todas las funciones
+ *    - Mensajes de error informativos
+ *    - Códigos HTTP apropiados (401, 403, 404, 500)
+ */
+
+// ============================================================================
+// FLUJO COMPLETO DE EJEMPLO
+// ============================================================================
+
+/**
+ * ESCENARIO: Crear un animal
+ * 
+ * 1. Cliente hace POST a /api/animales con token
+ *    POST /api/animales
+ *    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *    Body: {nombre: "Manchas", especie: "bovino", peso: 350.5, ...}
+ * 
+ * 2. Express enruta a animales.routes.js
+ * 
+ * 3. Middleware verificarToken() ejecuta:
+ *    - Extrae el token del header Authorization
+ *    - Valida el token con JWT
+ *    - Agrega req.usuario = {id: 1, email: "edwin@gmail.com", nombre: "Edwin"}
+ *    - Llama next() para continuar
+ * 
+ * 4. Controlador crearNuevoAnimal() ejecuta:
+ *    - Obtiene usuarioId = req.usuario.id (= 1)
+ *    - Obtiene datos del body
+ *    - Valida que los datos sean correctos
+ *    - Llama a animales.model.crearAnimal()
+ * 
+ * 5. Modelo crearAnimal() ejecuta:
+ *    - Convierte el array de vacunas a JSON string
+ *    - Ejecuta INSERT en la BD
+ *    - Retorna el animal creado con su ID
+ * 
+ * 6. Controlador responde al cliente:
+ *    {
+ *      "success": true,
+ *      "message": "Animal creado correctamente",
+ *      "data": {id: 1, nombre: "Manchas", ...}
+ *    }
+ * 
+ * 7. Cliente recibe la respuesta con status 201
+ */
+
+// ============================================================================
+// PRÓXIMAS MEJORAS SUGERIDAS
+// ============================================================================
+
+/**
+ * Para llevar esta API a producción, considera:
+ * 
+ * 1. VALIDACIÓN MÁS ROBUSTA
+ *    - Usar joi o yup para validación
+ *    - Validar formatos de fecha
+ *    - Validar rangos de peso
+ * 
+ * 2. LOGGING
+ *    - Usar winston o morgan
+ *    - Registrar todas las operaciones importantes
+ *    - Facilitar debugging en producción
+ * 
+ * 3. TESTS
+ *    - Tests unitarios (Jest)
+ *    - Tests de integración
+ *    - Tests E2E
+ * 
+ * 4. DOCUMENTACIÓN API
+ *    - Usar Swagger/OpenAPI
+ *    - Generar documentación interactiva
+ * 
+ * 5. RATE LIMITING
+ *    - Limitar peticiones por IP/usuario
+ *    - Prevenir ataques de fuerza bruta
+ * 
+ * 6. CACHING
+ *    - Redis para caché
+ *    - Mejorar performance
+ * 
+ * 7. PAGINACIÓN
+ *    - Implementar paginación en listados
+ *    - Mejorar performance con datasets grandes
+ */

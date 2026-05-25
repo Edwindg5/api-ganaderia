@@ -1,0 +1,304 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║                    GUÍA DE INSTALACIÓN Y USO                               ║
+║                       API REST GANADERÍA                                    ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+📦 PASO 1: INSTALAR DEPENDENCIAS
+═══════════════════════════════════════════════════════════════════════════
+
+Abre una terminal en la carpeta del proyecto y ejecuta:
+
+    npm install
+
+Esto instalará todas las dependencias necesarias:
+  ✓ express (Framework web)
+  ✓ mysql2 (Driver de MySQL)
+  ✓ jsonwebtoken (JWT para autenticación)
+  ✓ bcrypt (Encriptación de contraseñas)
+  ✓ dotenv (Variables de entorno)
+  ✓ cors (CORS para Flutter)
+  ✓ nodemon (Para desarrollo)
+
+
+📁 PASO 2: CREAR LA BASE DE DATOS EN MYSQL
+═══════════════════════════════════════════════════════════════════════════
+
+En tu cliente MySQL (MySQL Workbench, phpMyAdmin, o terminal):
+
+    CREATE DATABASE IF NOT EXISTS ganaderia_db;
+
+Esto es suficiente. Las tablas se crearán automáticamente cuando inicies 
+el servidor.
+
+(Alternativa: Puedes ejecutar el archivo database.sql completo)
+
+
+⚙️ PASO 3: CONFIGURAR VARIABLES DE ENTORNO
+═══════════════════════════════════════════════════════════════════════════
+
+El archivo .env ya está configurado con los valores por defecto:
+
+    PORT=3000
+    DB_HOST=localhost
+    DB_USER=root
+    DB_PASSWORD=
+    DB_NAME=ganaderia_db
+    JWT_SECRET=ganaderia_secret_2026
+
+Si tu usuario MySQL es diferente, modifica estos valores.
+
+
+🚀 PASO 4: INICIAR EL SERVIDOR
+═══════════════════════════════════════════════════════════════════════════
+
+Ejecuta:
+
+    npm start
+
+O para modo desarrollo con auto-reload:
+
+    npm run dev
+
+Deberías ver algo como:
+
+    ✓ Tabla usuarios verificada/creada
+    ✓ Tabla animales verificada/creada
+    ✓ Servidor corriendo en http://localhost:3000
+    ✓ Puerto: 3000
+    ✓ Base de datos: ganaderia_db
+
+
+✅ PASO 5: PROBAR LOS ENDPOINTS EN POSTMAN
+═══════════════════════════════════════════════════════════════════════════
+
+--- REGISTRAR UN USUARIO (SIN TOKEN) ---
+
+METHOD: POST
+URL: http://localhost:3000/api/auth/register
+
+BODY (JSON):
+{
+  "nombre": "Edwin",
+  "email": "edwin@gmail.com",
+  "password": "123456"
+}
+
+Respuesta esperada:
+{
+  "success": true,
+  "message": "Usuario registrado correctamente",
+  "data": {
+    "id": 1,
+    "nombre": "Edwin",
+    "email": "edwin@gmail.com"
+  }
+}
+
+
+--- HACER LOGIN (SIN TOKEN) ---
+
+METHOD: POST
+URL: http://localhost:3000/api/auth/login
+
+BODY (JSON):
+{
+  "email": "edwin@gmail.com",
+  "password": "123456"
+}
+
+Respuesta esperada:
+{
+  "success": true,
+  "message": "Login exitoso",
+  "data": {
+    "id": 1,
+    "nombre": "Edwin",
+    "email": "edwin@gmail.com",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+}
+
+⚠️ GUARDA EL TOKEN, LO NECESITARÁS PARA LAS PRÓXIMAS PETICIONES
+
+
+--- CREAR UN ANIMAL (CON TOKEN) ---
+
+METHOD: POST
+URL: http://localhost:3000/api/animales
+
+HEADERS:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+BODY (JSON):
+{
+  "nombre": "Manchas",
+  "especie": "bovino",
+  "peso": 350.5,
+  "fecha_nacimiento": "2022-03-15",
+  "vacunas": ["fiebre aftosa", "brucelosis"]
+}
+
+Respuesta esperada:
+{
+  "success": true,
+  "message": "Animal creado correctamente",
+  "data": {
+    "id": 1,
+    "nombre": "Manchas",
+    "especie": "bovino",
+    "peso": 350.5,
+    "fecha_nacimiento": "2022-03-15",
+    "vacunas": ["fiebre aftosa", "brucelosis"]
+  }
+}
+
+
+--- LISTAR TODOS LOS ANIMALES (CON TOKEN) ---
+
+METHOD: GET
+URL: http://localhost:3000/api/animales
+
+HEADERS:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+
+--- OBTENER UN ANIMAL POR ID (CON TOKEN) ---
+
+METHOD: GET
+URL: http://localhost:3000/api/animales/1
+
+HEADERS:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+
+--- ACTUALIZAR UN ANIMAL (CON TOKEN) ---
+
+METHOD: PUT
+URL: http://localhost:3000/api/animales/1
+
+HEADERS:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+BODY (JSON):
+{
+  "nombre": "Manchas Actualizado",
+  "especie": "bovino",
+  "peso": 360.0,
+  "fecha_nacimiento": "2022-03-15",
+  "vacunas": ["fiebre aftosa", "brucelosis", "tuberculosis"]
+}
+
+
+--- ELIMINAR UN ANIMAL (CON TOKEN) ---
+
+METHOD: DELETE
+URL: http://localhost:3000/api/animales/1
+
+HEADERS:
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+
+🧪 RESUMEN DE ENDPOINTS
+═══════════════════════════════════════════════════════════════════════════
+
+PÚBLICOS (SIN TOKEN):
+  POST   http://localhost:3000/api/auth/register
+  POST   http://localhost:3000/api/auth/login
+
+PROTEGIDOS (REQUIEREN TOKEN):
+  GET    http://localhost:3000/api/animales
+  GET    http://localhost:3000/api/animales/:id
+  POST   http://localhost:3000/api/animales
+  PUT    http://localhost:3000/api/animales/:id
+  DELETE http://localhost:3000/api/animales/:id
+
+
+🔧 ESTRUCTURA DEL PROYECTO
+═══════════════════════════════════════════════════════════════════════════
+
+ganaderia-api/
+├── src/
+│   ├── database/
+│   │   └── db.js                    ← Conexión y tablas
+│   ├── auth/
+│   │   ├── auth.routes.js           ← Rutas de login/register
+│   │   ├── auth.controller.js       ← Lógica de autenticación
+│   │   └── auth.model.js            ← Funciones de BD
+│   ├── animales/
+│   │   ├── animales.routes.js       ← Rutas de CRUD
+│   │   ├── animales.controller.js   ← Lógica de CRUD
+│   │   └── animales.model.js        ← Funciones de BD
+│   └── middlewares/
+│       └── auth.middleware.js       ← Verificación JWT
+├── .env                             ← Variables de entorno
+├── server.js                        ← Punto de entrada
+├── package.json                     ← Dependencias
+├── README.md                        ← Documentación
+├── database.sql                     ← Script SQL
+└── INSTALACION.txt                  ← Este archivo
+
+
+💡 CONSEJOS
+═══════════════════════════════════════════════════════════════════════════
+
+1. Guarda el token después de hacer login. Es necesario para todas
+   las operaciones con animales.
+
+2. En Postman, puedes guardar el token en una variable de ambiente:
+   - Copia el token de la respuesta de login
+   - Vuelve a login y pega el nuevo token en {{token}}
+
+3. Si tienes errores de conexión a MySQL:
+   - Verifica que MySQL está corriendo
+   - Verifica el usuario y contraseña en .env
+   - Verifica que la BD ganaderia_db existe
+
+4. Si tienes error "token inválido":
+   - Verifica que estás usando el formato correcto:
+     Authorization: Bearer TOKEN
+   - No olvides el espacio entre "Bearer" y el token
+
+5. Para desarrollo, usa:
+   npm run dev
+   Esto reinicia automáticamente el servidor cuando cambias archivos
+
+
+📱 INTEGRACIÓN CON FLUTTER
+═══════════════════════════════════════════════════════════════════════════
+
+Desde tu app Flutter, puedes hacer peticiones así:
+
+    import 'package:http/http.dart' as http;
+
+    // Login
+    var response = await http.post(
+      Uri.parse('http://localhost:3000/api/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'email': 'edwin@gmail.com',
+        'password': '123456'
+      })
+    );
+
+    // Listar animales
+    var response = await http.get(
+      Uri.parse('http://localhost:3000/api/animales'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json'
+      }
+    );
+
+
+✨ ¡LISTO!
+═══════════════════════════════════════════════════════════════════════════
+
+Tu API está lista para usar. 
+
+Próximos pasos:
+  1. Abre Postman
+  2. Prueba los endpoints
+  3. Integra con tu app Flutter
+  4. ¡Disfruta! 🐄
+
+¿Preguntas? Revisa la sección de errores en README.md

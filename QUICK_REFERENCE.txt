@@ -1,0 +1,242 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║              TARJETA DE REFERENCIA RÁPIDA - API GANADERÍA                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+
+🚀 INICIAR
+═══════════════════════════════════════════════════════════════════════════
+npm install          # Instalar dependencias
+npm start            # Iniciar servidor
+npm run dev          # Iniciar con auto-reload
+
+Servidor: http://localhost:3000
+
+
+📡 ENDPOINTS
+═══════════════════════════════════════════════════════════════════════════
+
+═══ AUTENTICACIÓN (SIN TOKEN) ═══
+
+POST /api/auth/register
+  Body: {nombre, email, password}
+  Response: {success, message, data}
+
+POST /api/auth/login
+  Body: {email, password}
+  Response: {success, message, data: {id, nombre, email, token}}
+
+
+═══ ANIMALES (CON TOKEN) ═══
+
+GET /api/animales
+  Headers: Authorization: Bearer TOKEN
+  Response: {success, message, data: []}
+
+GET /api/animales/:id
+  Headers: Authorization: Bearer TOKEN
+  Response: {success, message, data: {}}
+
+POST /api/animales
+  Headers: Authorization: Bearer TOKEN
+  Body: {nombre, especie, peso, fecha_nacimiento, vacunas}
+  Response: {success, message, data: {}}
+
+PUT /api/animales/:id
+  Headers: Authorization: Bearer TOKEN
+  Body: {nombre, especie, peso, fecha_nacimiento, vacunas}
+  Response: {success, message, data: {}}
+
+DELETE /api/animales/:id
+  Headers: Authorization: Bearer TOKEN
+  Response: {success, message}
+
+
+💾 BASE DE DATOS
+═══════════════════════════════════════════════════════════════════════════
+
+Crear BD:
+  CREATE DATABASE IF NOT EXISTS ganaderia_db;
+
+Tablas:
+  usuarios: id, nombre, email, password, created_at
+  animales: id, nombre, especie, peso, fecha_nacimiento, vacunas, usuario_id, created_at
+
+
+🔐 SEGURIDAD
+═══════════════════════════════════════════════════════════════════════════
+
+✓ bcrypt: Encriptación de contraseñas (10 rondas)
+✓ JWT: Token con expiración de 24 horas
+✓ Middleware: verificarToken() en rutas protegidas
+✓ Validación: Todos los inputs validados
+✓ Aislamiento: Cada usuario solo ve sus datos
+
+
+🛠️ DEPENDENCIAS
+═══════════════════════════════════════════════════════════════════════════
+
+express             - Framework web
+mysql2              - Driver MySQL
+jsonwebtoken        - JWT
+bcrypt              - Encriptación
+dotenv              - Variables de entorno
+cors                - CORS
+nodemon (dev)       - Auto-reload
+
+
+📁 ESTRUCTURA
+═══════════════════════════════════════════════════════════════════════════
+
+src/
+  ├── database/
+  │   └── db.js                    # Conexión MySQL
+  ├── middlewares/
+  │   └── auth.middleware.js       # Verificación JWT
+  ├── auth/                        # Feature Autenticación
+  │   ├── auth.routes.js
+  │   ├── auth.controller.js
+  │   └── auth.model.js
+  └── animales/                    # Feature Animales
+      ├── animales.routes.js
+      ├── animales.controller.js
+      └── animales.model.js
+
+server.js                           # Punto de entrada
+
+
+🌐 VARIABLES DE ENTORNO (.env)
+═══════════════════════════════════════════════════════════════════════════
+
+PORT=3000
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=ganaderia_db
+JWT_SECRET=ganaderia_secret_2026
+
+
+📤 EJEMPLO DE REQUEST
+═══════════════════════════════════════════════════════════════════════════
+
+Crear animal:
+  POST /api/animales
+  Authorization: Bearer eyJhbGciOiJIUzI1NiI...
+  Content-Type: application/json
+
+  {
+    "nombre": "Manchas",
+    "especie": "bovino",
+    "peso": 350.50,
+    "fecha_nacimiento": "2022-03-15",
+    "vacunas": ["fiebre aftosa", "brucelosis"]
+  }
+
+
+📥 EJEMPLO DE RESPONSE
+═══════════════════════════════════════════════════════════════════════════
+
+Éxito:
+  {
+    "success": true,
+    "message": "Animal creado correctamente",
+    "data": {...}
+  }
+
+Error:
+  {
+    "success": false,
+    "message": "Token inválido o expirado"
+  }
+
+
+⚠️ CÓDIGOS HTTP
+═══════════════════════════════════════════════════════════════════════════
+
+200  OK              - Petición exitosa
+201  Created         - Recurso creado
+400  Bad Request     - Entrada inválida
+401  Unauthorized    - Token faltante o inválido
+403  Forbidden       - Sin permisos
+404  Not Found       - Recurso no existe
+500  Server Error    - Error interno
+
+
+🔍 DEBUGGING
+═══════════════════════════════════════════════════════════════════════════
+
+Ver logs del servidor:
+  Abre la terminal donde corre el servidor
+
+Errores comunes:
+  1. "cannot find module": npm install
+  2. "ECONNREFUSED": MySQL no está corriendo
+  3. "Unknown database": CREATE DATABASE ganaderia_db;
+  4. "Token inválido": Verifica el formato "Bearer TOKEN"
+
+
+🧪 PRUEBAS CON CURL
+═══════════════════════════════════════════════════════════════════════════
+
+Register:
+  curl -X POST http://localhost:3000/api/auth/register \
+    -H "Content-Type: application/json" \
+    -d "{\"nombre\":\"Juan\",\"email\":\"juan@test.com\",\"password\":\"123\"}"
+
+Login:
+  curl -X POST http://localhost:3000/api/auth/login \
+    -H "Content-Type: application/json" \
+    -d "{\"email\":\"juan@test.com\",\"password\":\"123\"}"
+
+Listar animales:
+  curl -X GET http://localhost:3000/api/animales \
+    -H "Authorization: Bearer TOKEN"
+
+
+🔄 FLUJO TÍPICO
+═══════════════════════════════════════════════════════════════════════════
+
+1. Cliente registra: POST /api/auth/register
+2. Cliente login: POST /api/auth/login → recibe TOKEN
+3. Cliente usa TOKEN en header: Authorization: Bearer TOKEN
+4. Cliente realiza CRUD de animales con el TOKEN
+
+
+✨ CARACTERÍSTICAS
+═══════════════════════════════════════════════════════════════════════════
+
+✓ Clean Architecture
+✓ Vertical Slicing
+✓ Código en español
+✓ Todos los errores con try/catch
+✓ Respuestas JSON estandarizadas
+✓ JWT de 24 horas
+✓ Contraseñas nunca en respuestas
+✓ Validación completa de inputs
+✓ CORS habilitado para Flutter
+✓ Tablas auto-creadas
+
+
+🆘 AYUDA
+═══════════════════════════════════════════════════════════════════════════
+
+Documentación:
+  - README.md               (Completa)
+  - INSTALACION.txt         (Paso a paso)
+  - ARQUITECTURA.txt        (Detalles técnicos)
+  - PRUEBAS_RAPIDAS.txt     (5 minutos para empezar)
+  - RESUMEN.txt             (Resumen general)
+
+Código comentado en ESPAÑOL en todos los archivos
+
+
+📞 CONTACTO / SOPORTE
+═══════════════════════════════════════════════════════════════════════════
+
+Ver:
+  1. Comentarios en el código
+  2. Los archivos de documentación
+  3. Mensajes de error del servidor (terminal)
+  4. El README.md para troubleshooting
+
+
+¡LISTA PARA USAR! 🚀
